@@ -1,0 +1,188 @@
+// Kho dữ liệu: giữ state trong RAM, lưu xuống localStorage sau mỗi thay đổi,
+// và báo cho UI qua subscribe(). Mọi dữ liệu đọc vào (localStorage hay file import)
+// đều đi qua sanitize để app không bao giờ crash vì dữ liệu hỏng.
+
+import { DATE_RE, toKey, today } from './date.js';
+
+const STORAGE_KEY = 'habit-tracker:v1';
+const LEGACY_KEYS = ['habitgrid:v1']; // tên cũ trước khi đổi tên app → tự chuyển dữ liệu
+const CORRUPT_BACKUP_KEY = 'habit-tracker:corrupt-backup';
+const SCHEMA_VERSION = 1;
+const HEX_RE = /^#[0-9a-f]{6}$/i;
+
+export const PALETTE = [
+  '#1e9bff', '#ff7a1a', '#a020f0', '#22c55e', '#ef4444',
+  '#eab308', '#ec4899', '#14b8a6', '#6366f1', '#94a3b8',
+];
+
+const uid = () =>
+  globalThis.crypto?.randomUUID?.() ?? // chỉ có trong HTTPS/localhost
+  `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
+
+const defaultState = () => ({
+  version: SCHEMA_VERSION,
+  settings: { weekStart: 1, view: 'year' },
+  habits: [],
+});
+
+function sanitizeHabit(h) {
+  if (!h || typeof h !== 'object') return null;
+  const name = String(h.name ?? '').trim().slice(0, 40);
+  if (!name) return null;
+  const done = Array.isArray(h.done) ? h.done.filter((k) => typeof k === 'string' && DATE_RE.test(k)) : [];
+  return {
+    id: typeof h.id === 'string' && h.id ? h.id.slice(0, 64) : uid(),
+    name,
+    desc: String(h.desc ?? '').trim().slice(0, 80),
+    emoji: String(h.emoji ?? '').trim().slice(0, 16) || '✅',
+    color: HEX_RE.test(h.color) ? h.color : PALETTE[0],
+    createdAt: DATE_RE.test(h.createdAt) ? h.createdAt : toKey(today()),
+    done: new Set(done),
+  };
+}
+
+function sanitizeState(raw) {
+  const base = defaultState();
+  if (!raw || typeof raw !== 'object') return base;
+  const s = raw.settings ?? {};
+  const seen = new Set();
+  const habits = [];
+  for (const h of Array.isArray(raw.habits) ? raw.habits : []) {
+    const clean = sanitizeHabit(h);
+    if (!clean) continue;
+    if (seen.has(clean.id)) clean.id = uid(); // chống trùng id khi import
+    seen.add(clean.id);
+    habits.push(clean);
+  }
+  return {
+    version: SCHEMA_VERSION,
+    settings: {
+      weekStart: s.weekStart === 0 ? 0 : 1,
+      view: s.view === 'week' ? 'week' : 'year',
+    },
+    habits,
+  };
+}
+
+const serialize = (state) => ({
+  ...state,
+  habits: state.habits.map((h) => ({ ...h, done: [...h.done].sort() })),
+});
+
+class Store {
+  #state;
+  #listeners = new Set();
+  lastError = null;
+
+  constructor() {
+    this.#state = this.#load();
+  }
+
+  get habits() { return this.#state.habits; }
+  get settings() { return this.#state.settings; }
+  getHabit(id) { return this.#state.habits.find((h) => h.id === id) ?? null; }
+
+  subscribe(fn) {
+    this.#listeners.add(fn);
+    return () => this.#listeners.delete(fn);
+  }
+
+  addHabit(data) {
+    const habit = sanitizeHabit({ ...data, id: uid(), createdAt: toKey(today()), done: [] });
+    if (!habit) throw new Error('Tên thói quen không được để trống');
+    this.#state.habits.push(habit);
+    this.#commit({ type: 'add', id: habit.id });
+    return habit.id;
+  }
+
+  updateHabit(id, patch) {
+    const h = this.getHabit(id);
+    if (!h) return;
+    const merged = sanitizeHabit({ ...h, ...patch, id: h.id, done: [...h.done] });
+    if (!merged) throw new Error('Tên thói quen không được để trống');
+    Object.assign(h, merged);
+    this.#commit({ type: 'update', id });
+  }
+
+  deleteHabit(id) {
+    this.#state.habits = this.#state.habits.filter((h) => h.id !== id);
+    this.#commit({ type: 'delete', id });
+  }
+
+  moveHabit(id, dir) {
+    const list = this.#state.habits;
+    const i = list.findIndex((h) => h.id === id);
+    const j = i + dir;
+    if (i < 0 || j < 0 || j >= list.length) return;
+    [list[i], list[j]] = [list[j], list[i]];
+    this.#commit({ type: 'reorder', id });
+  }
+
+  toggleDay(id, key) {
+    const h = this.getHabit(id);
+    if (!h || !DATE_RE.test(key)) return;
+    if (key > toKey(today())) return; // không cho tick ngày tương lai
+    h.done.has(key) ? h.done.delete(key) : h.done.add(key);
+    this.#commit({ type: 'toggle', id, key });
+  }
+
+  setSettings(patch) {
+    this.#state.settings = sanitizeState({ ...this.#state, settings: { ...this.#state.settings, ...patch } }).settings;
+    this.#commit({ type: 'settings' });
+  }
+
+  exportData() {
+    return JSON.stringify({ app: 'habit-tracker', exportedAt: new Date().toISOString(), ...serialize(this.#state) }, null, 2);
+  }
+
+  /** Ghi đè toàn bộ dữ liệu. Ném lỗi nếu file không hợp lệ. Trả về số thói quen đã nhập. */
+  importData(text) {
+    let raw;
+    try {
+      raw = JSON.parse(text);
+    } catch {
+      throw new Error('File không phải JSON hợp lệ');
+    }
+    if (!raw || !Array.isArray(raw.habits)) throw new Error('File không phải backup Habit Tracker');
+    this.#state = sanitizeState(raw);
+    this.#commit({ type: 'import' });
+    return this.#state.habits.length;
+  }
+
+  reset() {
+    this.#state = defaultState();
+    this.#commit({ type: 'reset' });
+  }
+
+  #load() {
+    let raw = null;
+    try {
+      raw = localStorage.getItem(STORAGE_KEY);
+      if (raw == null) {
+        const legacyKey = LEGACY_KEYS.find((k) => localStorage.getItem(k) != null);
+        if (legacyKey) raw = localStorage.getItem(legacyKey);
+      }
+      return raw ? sanitizeState(JSON.parse(raw)) : defaultState();
+    } catch (err) {
+      console.error('[store] Dữ liệu hỏng, đã sao lưu bản gốc:', err);
+      // Giữ lại bản hỏng để có thể cứu tay, tránh bị ghi đè ở lần lưu kế tiếp.
+      try { if (raw) localStorage.setItem(CORRUPT_BACKUP_KEY, raw); } catch { /* bỏ qua */ }
+      this.lastError = err;
+      return defaultState();
+    }
+  }
+
+  #commit(change) {
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(serialize(this.#state)));
+      this.lastError = null;
+    } catch (err) {
+      // Hết dung lượng / chế độ riêng tư: vẫn chạy được trong phiên này.
+      console.error('[store] Không lưu được:', err);
+      this.lastError = err;
+    }
+    for (const fn of this.#listeners) fn(change);
+  }
+}
+
+export const store = new Store();
