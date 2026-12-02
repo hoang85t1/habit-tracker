@@ -40,10 +40,12 @@ js/app.js               khởi động, điều hướng 3 tab, đăng ký servi
 js/store.js             state + lưu localStorage + import/export (sanitize dữ liệu)
 js/date.js              tiện ích ngày (giờ địa phương), tính chuỗi (streak)
 js/ui.js                helper dựng DOM + vòng tiến độ
-js/icons.js             bộ icon SVG
+js/icons.js             bộ icon giao diện + hàm vẽ icon thói quen
+js/habit-icons.js       28 icon SVG cho thói quen
+js/onboarding.js        khảo sát sức khoẻ lần đầu → đánh giá 6 mảng → gợi ý thói quen
 js/habits-view.js       tab Các thói quen: dải ngày + thẻ màu
 js/stats-view.js        tab Thống kê: tỉ lệ, chuỗi, giờ hoàn thành, lịch tháng/tuần/năm, hiệu suất
-js/settings-view.js     tab Cài đặt: tuần bắt đầu, backup, xoá dữ liệu
+js/settings-view.js     tab Cài đặt: tuần bắt đầu, khảo sát lại, backup, xoá dữ liệu
 js/reorder.js           sheet sắp xếp lại thói quen
 js/editor.js            sheet thêm / sửa / xoá thói quen
 sw.js                   service worker (offline)
