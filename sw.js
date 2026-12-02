@@ -3,7 +3,7 @@
 // đồng thời tải bản mới ở nền → lần mở sau sẽ có bản cập nhật.
 // Khi sửa code xong và deploy: tăng số CACHE_VERSION để dọn cache cũ.
 
-const CACHE_VERSION = 'habit-tracker-v3';
+const CACHE_VERSION = 'habit-tracker-v1';
 const ASSETS = [
   './',
   './index.html',
@@ -12,15 +12,9 @@ const ASSETS = [
   './js/app.js',
   './js/date.js',
   './js/store.js',
-  './js/ui.js',
-  './js/icons.js',
-  './js/habit-icons.js',
-  './js/onboarding.js',
-  './js/habits-view.js',
-  './js/stats-view.js',
-  './js/settings-view.js',
-  './js/reorder.js',
+  './js/views.js',
   './js/editor.js',
+  './js/settings.js',
   './icons/icon-192.png',
   './icons/icon-512.png',
   './icons/apple-touch-icon.png',

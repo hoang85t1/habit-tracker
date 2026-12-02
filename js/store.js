@@ -3,7 +3,6 @@
 // đều đi qua sanitize để app không bao giờ crash vì dữ liệu hỏng.
 
 import { DATE_RE, toKey, today } from './date.js';
-import { HABIT_ICONS } from './habit-icons.js';
 
 const STORAGE_KEY = 'habit-tracker:v1';
 const LEGACY_KEYS = ['habitgrid:v1']; // tên cũ trước khi đổi tên app → tự chuyển dữ liệu
@@ -12,8 +11,8 @@ const SCHEMA_VERSION = 1;
 const HEX_RE = /^#[0-9a-f]{6}$/i;
 
 export const PALETTE = [
-  '#0a84ff', '#ff8a1e', '#14c4a5', '#16c1d8', '#bf5af2',
-  '#ff453a', '#f5b700', '#30d158', '#ff375f', '#5e5ce6',
+  '#1e9bff', '#ff7a1a', '#a020f0', '#22c55e', '#ef4444',
+  '#eab308', '#ec4899', '#14b8a6', '#6366f1', '#94a3b8',
 ];
 
 const uid = () =>
@@ -22,46 +21,23 @@ const uid = () =>
 
 const defaultState = () => ({
   version: SCHEMA_VERSION,
-  settings: { weekStart: 1, onboarded: false, profile: null },
+  settings: { weekStart: 1, view: 'year' },
   habits: [],
 });
-
-/** Hồ sơ khảo sát: { câuHỏi: 'đápÁn' | ['đápÁn', ...] } — chỉ nhận chuỗi ngắn. */
-function sanitizeProfile(p) {
-  if (!p || typeof p !== 'object' || Array.isArray(p)) return null;
-  const out = {};
-  const ok = (v) => typeof v === 'string' && /^[a-z0-9_-]{1,24}$/i.test(v);
-  for (const [k, v] of Object.entries(p).slice(0, 16)) {
-    if (!/^[a-z0-9_]{1,24}$/i.test(k)) continue;
-    if (ok(v)) out[k] = v;
-    else if (Array.isArray(v)) out[k] = v.filter(ok).slice(0, 10);
-  }
-  return out;
-}
 
 function sanitizeHabit(h) {
   if (!h || typeof h !== 'object') return null;
   const name = String(h.name ?? '').trim().slice(0, 40);
   if (!name) return null;
   const done = Array.isArray(h.done) ? h.done.filter((k) => typeof k === 'string' && DATE_RE.test(k)) : [];
-  // times: { "YYYY-MM-DD": giờ 0..23 } — giờ bấm tick, dùng cho biểu đồ "Thời điểm hoàn thành".
-  const doneSet = new Set(done);
-  const times = {};
-  if (h.times && typeof h.times === 'object') {
-    for (const [k, v] of Object.entries(h.times)) {
-      if (doneSet.has(k) && Number.isInteger(v) && v >= 0 && v < 24) times[k] = v;
-    }
-  }
   return {
     id: typeof h.id === 'string' && h.id ? h.id.slice(0, 64) : uid(),
     name,
     desc: String(h.desc ?? '').trim().slice(0, 80),
     emoji: String(h.emoji ?? '').trim().slice(0, 16) || '✅',
     color: HEX_RE.test(h.color) ? h.color : PALETTE[0],
-    icon: typeof h.icon === 'string' && Object.hasOwn(HABIT_ICONS, h.icon) ? h.icon : null,
     createdAt: DATE_RE.test(h.createdAt) ? h.createdAt : toKey(today()),
-    done: doneSet,
-    times,
+    done: new Set(done),
   };
 }
 
@@ -82,9 +58,7 @@ function sanitizeState(raw) {
     version: SCHEMA_VERSION,
     settings: {
       weekStart: s.weekStart === 0 ? 0 : 1,
-      // Dữ liệu cũ (đã có thói quen) cũng sẽ được mời làm khảo sát 1 lần.
-      onboarded: s.onboarded === true,
-      profile: sanitizeProfile(s.profile),
+      view: s.view === 'week' ? 'week' : 'year',
     },
     habits,
   };
@@ -121,21 +95,6 @@ class Store {
     return habit.id;
   }
 
-  /** Thêm nhiều thói quen 1 lần (từ gợi ý khảo sát); bỏ qua tên đã tồn tại. Trả về số đã thêm. */
-  addHabits(list) {
-    const names = new Set(this.#state.habits.map((h) => h.name.toLowerCase()));
-    let added = 0;
-    for (const data of list) {
-      const habit = sanitizeHabit({ ...data, id: uid(), createdAt: toKey(today()), done: [] });
-      if (!habit || names.has(habit.name.toLowerCase())) continue;
-      names.add(habit.name.toLowerCase());
-      this.#state.habits.push(habit);
-      added++;
-    }
-    if (added) this.#commit({ type: 'add-many' });
-    return added;
-  }
-
   updateHabit(id, patch) {
     const h = this.getHabit(id);
     if (!h) return;
@@ -163,14 +122,7 @@ class Store {
     const h = this.getHabit(id);
     if (!h || !DATE_RE.test(key)) return;
     if (key > toKey(today())) return; // không cho tick ngày tương lai
-    if (h.done.has(key)) {
-      h.done.delete(key);
-      delete h.times[key];
-    } else {
-      h.done.add(key);
-      // Chỉ biết chính xác giờ khi tick cho hôm nay; tick bù ngày cũ thì không ghi giờ.
-      if (key === toKey(today())) h.times[key] = new Date().getHours();
-    }
+    h.done.has(key) ? h.done.delete(key) : h.done.add(key);
     this.#commit({ type: 'toggle', id, key });
   }
 
@@ -198,10 +150,7 @@ class Store {
   }
 
   reset() {
-    // Giữ trạng thái đã khảo sát để không bị hỏi lại ngay sau khi xoá dữ liệu.
-    const { onboarded, profile } = this.#state.settings;
     this.#state = defaultState();
-    Object.assign(this.#state.settings, { onboarded, profile });
     this.#commit({ type: 'reset' });
   }
 

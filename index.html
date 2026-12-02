@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#000000">
+  <meta name="theme-color" content="#0b0b0d">
   <!-- iOS: chạy toàn màn hình khi "Thêm vào MH chính" -->
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="mobile-web-app-capable" content="yes">
@@ -17,61 +17,88 @@
   <script type="module" src="js/app.js"></script>
 </head>
 <body>
-  <main id="view" aria-live="polite"></main>
+  <header class="topbar">
+    <h1 id="view-title">Năm</h1>
+    <div class="actions">
+      <button id="btn-settings" class="icon-btn" type="button" aria-label="Cài đặt">⚙︎</button>
+      <button id="btn-add" class="icon-btn" type="button" aria-label="Thêm thói quen">+</button>
+    </div>
+  </header>
 
-  <!-- Thanh tab nổi ở dưới (icon được gắn bằng JS) -->
-  <nav class="tabbar" role="tablist" aria-label="Điều hướng">
-    <span class="tab-indicator" aria-hidden="true"></span>
-    <button type="button" role="tab" class="tab" data-tab="habits" data-icon="habits">Các thói quen</button>
-    <button type="button" role="tab" class="tab" data-tab="stats" data-icon="stats">Thống kê</button>
-    <button type="button" role="tab" class="tab" data-tab="settings" data-icon="gear">Cài đặt</button>
+  <nav class="view-tabs" role="tablist" aria-label="Chế độ xem">
+    <button type="button" role="tab" data-view="week">Tuần</button>
+    <button type="button" role="tab" data-view="year">Năm</button>
   </nav>
+
+  <main id="list" aria-live="polite"></main>
 
   <!-- ===== Thêm / sửa thói quen ===== -->
   <dialog id="dlg-editor" class="sheet">
     <form id="form-editor" novalidate>
-      <div class="sheet-head">
-        <button type="button" id="btn-cancel" class="circle-btn" aria-label="Đóng"></button>
-        <h2 id="editor-title" tabindex="-1">Thói quen mới</h2>
-        <button type="submit" class="pill-primary">Lưu</button>
-      </div>
-      <div id="editor-preview" class="editor-preview" aria-hidden="true"></div>
+      <h2 id="editor-title" tabindex="-1">Thói quen mới</h2>
       <div id="editor-stats" class="stats" hidden></div>
 
       <label class="field">Tên
         <input name="name" maxlength="40" required autocomplete="off" placeholder="VD: Học IELTS 30 phút">
       </label>
       <label class="field">Mô tả
-        <input name="desc" maxlength="80" autocomplete="off" placeholder="Mặc định: Mỗi ngày">
+        <input name="desc" maxlength="80" autocomplete="off" placeholder="Không bắt buộc">
       </label>
-      <fieldset class="picker">
-        <legend>Biểu tượng</legend>
-        <div id="icon-picks" class="icon-picks"></div>
-      </fieldset>
+      <label class="field">Biểu tượng
+        <input name="emoji" maxlength="16" autocomplete="off" class="emoji-input">
+      </label>
+      <div id="emoji-picks" class="emoji-picks"></div>
 
       <fieldset class="colors">
         <legend>Màu</legend>
         <div id="color-picks" class="color-picks"></div>
       </fieldset>
 
-      <button type="button" id="btn-delete" class="btn-danger">Xoá thói quen</button>
+      <div id="editor-reorder" class="row">
+        <button type="button" data-move="-1">↑ Lên</button>
+        <button type="button" data-move="1">↓ Xuống</button>
+      </div>
+
+      <div class="row buttons">
+        <button type="button" id="btn-delete" class="danger">Xoá</button>
+        <span class="spacer"></span>
+        <button type="button" id="btn-cancel">Huỷ</button>
+        <button type="submit" class="primary">Lưu</button>
+      </div>
     </form>
   </dialog>
 
-  <!-- ===== Sắp xếp lại ===== -->
-  <dialog id="dlg-reorder" class="sheet">
-    <div class="sheet-head">
-      <button type="button" id="btn-reorder-close" class="circle-btn" aria-label="Đóng"></button>
-      <h2>Sắp xếp lại thói quen</h2>
-      <span class="spacer-40"></span>
-    </div>
-    <div id="reorder-list" class="ro-list"></div>
+  <!-- ===== Cài đặt ===== -->
+  <dialog id="dlg-settings" class="sheet">
+    <form id="form-settings" method="dialog">
+      <h2>Cài đặt</h2>
+      <label class="field">Tuần bắt đầu từ
+        <select name="weekStart">
+          <option value="1">Thứ Hai</option>
+          <option value="0">Chủ Nhật</option>
+        </select>
+      </label>
+
+      <h3>Sao lưu dữ liệu</h3>
+      <p class="hint">Dữ liệu chỉ nằm trên máy/trình duyệt đang dùng. Laptop và iPhone là 2 kho riêng — dùng Xuất/Nhập để chuyển.</p>
+      <div class="row">
+        <button type="button" id="btn-export">Xuất file backup</button>
+        <button type="button" id="btn-import">Nhập file backup</button>
+        <input type="file" id="file-import" accept="application/json,.json" hidden>
+      </div>
+
+      <h3>Vùng nguy hiểm</h3>
+      <div class="row">
+        <button type="button" id="btn-reset" class="danger">Xoá toàn bộ dữ liệu</button>
+      </div>
+
+      <div class="row buttons">
+        <span class="spacer"></span>
+        <button type="submit" class="primary">Xong</button>
+      </div>
+    </form>
   </dialog>
 
-  <!-- Khảo sát sức khoẻ lần đầu (toàn màn hình) -->
-  <div id="onboarding" class="onboarding" hidden></div>
-
-  <input type="file" id="file-import" accept="application/json,.json" hidden>
   <div id="toast" class="toast" role="status" hidden></div>
 </body>
 </html>

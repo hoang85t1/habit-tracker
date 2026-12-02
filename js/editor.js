@@ -1,48 +1,35 @@
-// Bottom-sheet thêm / sửa / xoá thói quen, có xem trước thẻ ngay khi chỉnh.
+// Hộp thoại thêm / sửa / xoá / sắp xếp thói quen.
 
 import { bestStreak, countInLastDays, currentStreak, today } from './date.js';
-import { HABIT_ICONS, HABIT_ICON_KEYS } from './habit-icons.js';
-import { glyph, habitIconSvg, icon } from './icons.js';
 import { PALETTE, store } from './store.js';
-import { closeSheet, h } from './ui.js';
+import { h } from './views.js';
+
+const EMOJIS = ['✅', '🎸', '🧘', '📖', '💧', '🏃', '💪', '🧠', '📝', '🇬🇧', '💻', '🛏️', '🥗', '🚭', '💰', '🎯'];
 
 const dlg = document.getElementById('dlg-editor');
 const form = document.getElementById('form-editor');
 const statsEl = document.getElementById('editor-stats');
 const colorBox = document.getElementById('color-picks');
-const iconBox = document.getElementById('icon-picks');
-const previewEl = document.getElementById('editor-preview');
+const reorderRow = document.getElementById('editor-reorder');
 const btnDelete = document.getElementById('btn-delete');
 
 let editingId = null;
 let selectedColor = PALETTE[0];
-let selectedIcon = null; // key trong HABIT_ICONS; null = giữ emoji cũ
-let fallbackEmoji = '✅';
+
+/** Lấy đúng 1 "ký tự hiển thị" — emoji như 🧘‍♂️ gồm nhiều code point. */
+function firstGrapheme(str) {
+  const s = str.trim();
+  if (!s) return '';
+  if (typeof Intl !== 'undefined' && 'Segmenter' in Intl) {
+    const first = new Intl.Segmenter(undefined, { granularity: 'grapheme' }).segment(s)[Symbol.iterator]().next();
+    return first.value?.segment ?? '';
+  }
+  return Array.from(s)[0];
+}
 
 function selectColor(color) {
   selectedColor = color;
   for (const b of colorBox.children) b.setAttribute('aria-checked', String(b.dataset.color === color));
-  iconBox.style.setProperty('--c', color);
-  renderPreview();
-}
-
-function selectIcon(key) {
-  selectedIcon = key;
-  for (const b of iconBox.children) b.setAttribute('aria-checked', String(b.dataset.icon === key));
-  renderPreview();
-}
-
-/** Thẻ xem trước giống hệt thẻ ngoài danh sách (trạng thái đã xong). */
-function renderPreview() {
-  const name = form.elements.name.value.trim() || 'Tên thói quen';
-  const desc = form.elements.desc.value.trim() || 'Mỗi ngày';
-  const fake = { icon: selectedIcon, emoji: fallbackEmoji };
-  previewEl.replaceChildren(h('div', { className: 'habit is-done preview', style: { '--c': selectedColor } },
-    h('span', { className: 'habit-fill' }),
-    h('div', { className: 'habit-main' },
-      h('span', { className: 'habit-icon' }, glyph(fake, 24)),
-      h('span', { className: 'habit-text' }, h('span', { className: 'habit-name' }, name), h('span', { className: 'habit-sub' }, desc))),
-    h('span', { className: 'habit-check' }, icon('check', 26))));
 }
 
 function renderStats(habit) {
@@ -64,12 +51,12 @@ export function openEditor(id = null) {
   document.getElementById('editor-title').textContent = habit ? 'Sửa thói quen' : 'Thói quen mới';
   form.elements.name.value = habit?.name ?? '';
   form.elements.desc.value = habit?.desc ?? '';
-  fallbackEmoji = habit?.emoji ?? '✅';
-  // Thói quen mới: màu kế tiếp trong bảng + icon mặc định để các thẻ khác nhau.
+  form.elements.emoji.value = habit?.emoji ?? '✅';
+  // Thói quen mới: tự chọn màu kế tiếp trong bảng để các thẻ khác màu nhau.
   selectColor(habit?.color ?? PALETTE[store.habits.length % PALETTE.length]);
-  selectIcon(habit ? habit.icon : HABIT_ICON_KEYS[store.habits.length % HABIT_ICON_KEYS.length]);
 
   statsEl.hidden = !habit;
+  reorderRow.hidden = !habit;
   btnDelete.hidden = !habit;
   if (habit) renderStats(habit);
 
@@ -80,37 +67,36 @@ export function openEditor(id = null) {
 }
 
 export function initEditor(onError) {
-  document.getElementById('btn-cancel').prepend(icon('close', 20));
-  iconBox.append(...HABIT_ICON_KEYS.map((key) => h('button', {
-    type: 'button', role: 'radio', dataset: { icon: key }, 'aria-label': HABIT_ICONS[key].label, title: HABIT_ICONS[key].label,
-  }, habitIconSvg(key, 22))));
+  document.getElementById('emoji-picks').append(...EMOJIS.map((e) =>
+    h('button', { type: 'button', dataset: { emoji: e }, 'aria-label': `Chọn ${e}` }, e)));
   colorBox.append(...PALETTE.map((c) => {
     const b = h('button', { type: 'button', role: 'radio', dataset: { color: c }, 'aria-label': c });
-    b.style.setProperty('--c', c);
+    b.style.background = c;
     return b;
   }));
 
-  iconBox.addEventListener('click', (e) => {
-    const b = e.target.closest('[data-icon]');
-    if (b) selectIcon(b.dataset.icon);
+  document.getElementById('emoji-picks').addEventListener('click', (e) => {
+    const b = e.target.closest('[data-emoji]');
+    if (b) form.elements.emoji.value = b.dataset.emoji;
   });
   colorBox.addEventListener('click', (e) => {
     const b = e.target.closest('[data-color]');
     if (b) selectColor(b.dataset.color);
   });
-  form.elements.name.addEventListener('input', () => { form.elements.name.setCustomValidity(''); renderPreview(); });
-  form.elements.desc.addEventListener('input', renderPreview);
-  document.getElementById('btn-cancel').addEventListener('click', () => closeSheet(dlg));
+  reorderRow.addEventListener('click', (e) => {
+    const b = e.target.closest('[data-move]');
+    if (b && editingId) store.moveHabit(editingId, Number(b.dataset.move));
+  });
+  document.getElementById('btn-cancel').addEventListener('click', () => dlg.close());
   // Bấm ra vùng tối bên ngoài để đóng.
-  dlg.addEventListener('click', (e) => { if (e.target === dlg) closeSheet(dlg); });
-  dlg.addEventListener('cancel', (e) => { e.preventDefault(); closeSheet(dlg); }); // phím Esc
+  dlg.addEventListener('click', (e) => { if (e.target === dlg) dlg.close(); });
 
   btnDelete.addEventListener('click', () => {
     const habit = editingId && store.getHabit(editingId);
     if (!habit) return;
     if (!confirm(`Xoá "${habit.name}" và toàn bộ lịch sử ${habit.done.size} ngày? Không hoàn tác được.`)) return;
     store.deleteHabit(habit.id);
-    closeSheet(dlg);
+    dlg.close();
   });
 
   form.addEventListener('submit', (e) => {
@@ -121,13 +107,19 @@ export function initEditor(onError) {
       form.elements.name.reportValidity();
       return;
     }
-    const data = { name, desc: form.elements.desc.value, color: selectedColor, icon: selectedIcon, emoji: fallbackEmoji };
+    const data = {
+      name,
+      desc: form.elements.desc.value,
+      emoji: firstGrapheme(form.elements.emoji.value) || '✅',
+      color: selectedColor,
+    };
     try {
       if (editingId) store.updateHabit(editingId, data);
       else store.addHabit(data);
-      closeSheet(dlg);
+      dlg.close();
     } catch (err) {
       onError(err.message);
     }
   });
+  form.elements.name.addEventListener('input', () => form.elements.name.setCustomValidity(''));
 }
