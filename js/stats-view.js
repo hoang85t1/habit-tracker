@@ -4,7 +4,7 @@ import {
   addDays, bestStreak, currentStreak, daysBetween, fromKey, monthTitle, shortDate,
   startOfWeek, toKey, today, weekdayHeaders,
 } from './date.js';
-import { icon } from './icons.js';
+import { glyph, habitIconSvg, icon } from './icons.js';
 import { store } from './store.js';
 import { h, percent } from './ui.js';
 
@@ -155,22 +155,25 @@ document.addEventListener('click', (e) => {
 const sectionLabel = (text, extra = null) => h('div', { className: 'section-label' }, h('span', {}, text), extra);
 
 function chipRow(all, rerender) {
-  const chip = (id, emoji, name, color) => h('button', {
+  const chip = (id, glyphEl, name, color) => h('button', {
     type: 'button',
     className: `chip${st.habitId === id ? ' is-selected' : ''}`,
     style: { '--c': color },
     'aria-pressed': String(st.habitId === id),
     onclick: () => { st.habitId = id; rerender(); },
-  }, h('span', { className: 'chip-icon' }, emoji), h('span', { className: 'chip-name' }, name));
+  }, h('span', { className: 'chip-icon' }, glyphEl), h('span', { className: 'chip-name' }, name));
   return h('div', { className: 'chips' },
-    chip(null, '✦', 'Tất cả', ACCENT),
-    ...all.map((hb) => chip(hb.id, hb.emoji, hb.name, hb.color)));
+    chip(null, icon('sparkle', 20), 'Tất cả', ACCENT),
+    ...all.map((hb) => chip(hb.id, glyph(hb, 20), hb.name, hb.color)));
 }
 
+/** value: { n, suffix } → hiển thị và "đếm lên" khi vào tab. */
 function metric(iconEl, value, sub, iconColor) {
   return h('div', { className: 'metric' },
-    h('span', { className: 'metric-icon', style: { color: iconColor } }, iconEl),
-    h('div', {}, h('div', { className: 'metric-val' }, value), h('div', { className: 'metric-sub' }, sub)));
+    h('span', { className: 'metric-icon', style: { color: iconColor, '--c': iconColor } }, iconEl),
+    h('div', {},
+      h('div', { className: 'metric-val', dataset: { count: String(value.n), suffix: value.suffix } }, `${value.n}${value.suffix}`),
+      h('div', { className: 'metric-sub' }, sub)));
 }
 
 function bar(ratio, color) {
@@ -182,7 +185,7 @@ function bar(ratio, color) {
 function completionCard(habits, fromK, toK) {
   const { done, possible } = tally(habits, fromK, toK);
   return h('section', { className: 'scard' },
-    metric(icon('stats', 22), percent(done, possible), `${done} trên ${possible}`, '#30d158'),
+    metric(icon('stats', 22), { n: possible ? Math.round((done / possible) * 100) : 0, suffix: '%' }, `${done} trên ${possible}`, '#30d158'),
     bar(possible ? done / possible : 0, '#30d158'),
     h('div', { className: 'legend' }, h('span', { className: 'dot', style: { background: '#30d158' } }), `${done} lượt hoàn thành`),
   );
@@ -196,7 +199,7 @@ function streakCard(habits, accent) {
     ? 'Kỷ lục mới · mỗi ngày đều kéo dài chuỗi'
     : `Kỷ lục: ${best} ngày${habits.length > 1 ? ' (xong tất cả)' : ''}`;
   return h('section', { className: 'scard' },
-    metric(h('span', { className: 'emoji-icon' }, '🔥'), `${cur} ngày`, sub, '#ff9f0a'),
+    metric(habitIconSvg('flame', 24), { n: cur, suffix: ' ngày' }, sub, '#ff9f0a'),
     bar(best ? cur / best : 0, '#ff9f0a'),
   );
 }
@@ -282,7 +285,7 @@ function weekCard(habits, rerender) {
   const rows = habits.map((hb) => {
     const start = habitStart(hb);
     return h('div', { className: 'wk-row', style: { '--c': hb.color } },
-      h('span', { className: 'wk-name' }, h('span', { 'aria-hidden': 'true' }, hb.emoji), ' ', hb.name),
+      h('span', { className: 'wk-name' }, glyph(hb, 16), h('span', {}, hb.name)),
       h('span', { className: 'wk-dots' }, ...Array.from({ length: 7 }, (_, i) => {
         const key = toKey(addDays(w, i));
         const state = key > tKey || key < start ? 'off' : hb.done.has(key) ? 'on' : 'miss';
@@ -349,7 +352,7 @@ function perfCard(all, fromK, toK) {
     ...all.map((hb) => {
       const { done, possible } = tally([hb], fromK, toK);
       return h('div', { className: 'perf-row', style: { '--c': hb.color } },
-        h('span', { className: 'chip-icon small' }, hb.emoji),
+        h('span', { className: 'chip-icon small' }, glyph(hb, 18)),
         h('div', { className: 'perf-text' }, h('div', { className: 'perf-name' }, hb.name), h('div', { className: 'muted small' }, `${done} trên ${possible}`)),
         h('span', { className: 'perf-pct' }, percent(done, possible)));
     }));
