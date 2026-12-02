@@ -11,8 +11,8 @@ const SCHEMA_VERSION = 1;
 const HEX_RE = /^#[0-9a-f]{6}$/i;
 
 export const PALETTE = [
-  '#1e9bff', '#ff7a1a', '#a020f0', '#22c55e', '#ef4444',
-  '#eab308', '#ec4899', '#14b8a6', '#6366f1', '#94a3b8',
+  '#0a84ff', '#ff8a1e', '#14c4a5', '#16c1d8', '#bf5af2',
+  '#ff453a', '#f5b700', '#30d158', '#ff375f', '#5e5ce6',
 ];
 
 const uid = () =>
@@ -30,6 +30,14 @@ function sanitizeHabit(h) {
   const name = String(h.name ?? '').trim().slice(0, 40);
   if (!name) return null;
   const done = Array.isArray(h.done) ? h.done.filter((k) => typeof k === 'string' && DATE_RE.test(k)) : [];
+  // times: { "YYYY-MM-DD": giờ 0..23 } — giờ bấm tick, dùng cho biểu đồ "Thời điểm hoàn thành".
+  const doneSet = new Set(done);
+  const times = {};
+  if (h.times && typeof h.times === 'object') {
+    for (const [k, v] of Object.entries(h.times)) {
+      if (doneSet.has(k) && Number.isInteger(v) && v >= 0 && v < 24) times[k] = v;
+    }
+  }
   return {
     id: typeof h.id === 'string' && h.id ? h.id.slice(0, 64) : uid(),
     name,
@@ -37,7 +45,8 @@ function sanitizeHabit(h) {
     emoji: String(h.emoji ?? '').trim().slice(0, 16) || '✅',
     color: HEX_RE.test(h.color) ? h.color : PALETTE[0],
     createdAt: DATE_RE.test(h.createdAt) ? h.createdAt : toKey(today()),
-    done: new Set(done),
+    done: doneSet,
+    times,
   };
 }
 
@@ -122,7 +131,14 @@ class Store {
     const h = this.getHabit(id);
     if (!h || !DATE_RE.test(key)) return;
     if (key > toKey(today())) return; // không cho tick ngày tương lai
-    h.done.has(key) ? h.done.delete(key) : h.done.add(key);
+    if (h.done.has(key)) {
+      h.done.delete(key);
+      delete h.times[key];
+    } else {
+      h.done.add(key);
+      // Chỉ biết chính xác giờ khi tick cho hôm nay; tick bù ngày cũ thì không ghi giờ.
+      if (key === toKey(today())) h.times[key] = new Date().getHours();
+    }
     this.#commit({ type: 'toggle', id, key });
   }
 
