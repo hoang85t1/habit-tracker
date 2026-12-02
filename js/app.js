@@ -1,31 +1,18 @@
-// Điểm khởi động: điều hướng 3 tab, vẽ lại khi dữ liệu đổi, đăng ký service worker.
+// Điểm khởi động: render danh sách, gắn sự kiện, đăng ký service worker (offline).
 
 import { toKey, today } from './date.js';
 import { initEditor, openEditor } from './editor.js';
-import { renderHabits, selectDay } from './habits-view.js';
-import { icon } from './icons.js';
-import { initReorder, openReorder } from './reorder.js';
-import { initImport, renderSettings } from './settings-view.js';
-import { renderStats } from './stats-view.js';
+import { initSettings, openSettings } from './settings.js';
 import { store } from './store.js';
+import { renderCard, renderEmpty } from './views.js';
 
-const view = document.getElementById('view');
+const list = document.getElementById('list');
+const titleEl = document.getElementById('view-title');
 const toastEl = document.getElementById('toast');
-const tabs = [...document.querySelectorAll('.tabbar [data-tab]')];
-const TAB_KEY = 'habit-tracker:tab';
+const VIEW_TITLES = { week: 'Tuần', year: 'Năm' };
 
-let current = readTab();
 let renderedDay = toKey(today());
 let toastTimer;
-
-function readTab() {
-  try {
-    const t = sessionStorage.getItem(TAB_KEY);
-    return ['habits', 'stats', 'settings'].includes(t) ? t : 'habits';
-  } catch {
-    return 'habits';
-  }
-}
 
 function toast(msg) {
   toastEl.textContent = msg;
@@ -34,62 +21,75 @@ function toast(msg) {
   toastTimer = setTimeout(() => { toastEl.hidden = true; }, 2600);
 }
 
-const actions = {
-  onAdd: () => openEditor(),
-  onEdit: (id) => openEditor(id),
-  onReorder: () => openReorder(),
-  onPickDay: (key) => { selectDay(key); go('habits'); },
-  toast,
-};
-
-function render() {
-  renderedDay = toKey(today());
-  view.dataset.tab = current;
-  for (const t of tabs) t.setAttribute('aria-selected', String(t.dataset.tab === current));
-  if (current === 'habits') renderHabits(view, actions);
-  else if (current === 'stats') renderStats(view, actions);
-  else renderSettings(view, actions);
+/** Đưa lưới năm về phía hôm nay (bên phải) — giống app gốc. */
+function scrollGridToEnd(card) {
+  const sc = card.querySelector('.grid-scroll');
+  if (sc) sc.scrollLeft = sc.scrollWidth;
 }
 
-function go(tab) {
-  if (tab === current) {
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+function renderAll() {
+  renderedDay = toKey(today());
+  const { view } = store.settings;
+  titleEl.textContent = VIEW_TITLES[view];
+  for (const b of document.querySelectorAll('.view-tabs [data-view]')) {
+    b.setAttribute('aria-selected', String(b.dataset.view === view));
+  }
+  const habits = store.habits;
+  if (!habits.length) {
+    list.replaceChildren(renderEmpty());
     return;
   }
-  current = tab;
-  try { sessionStorage.setItem(TAB_KEY, tab); } catch { /* bỏ qua */ }
-  render();
-  window.scrollTo(0, 0);
+  const cards = habits.map((h) => renderCard(h, store.settings));
+  list.replaceChildren(...cards);
+  cards.forEach(scrollGridToEnd);
 }
 
-for (const t of tabs) {
-  t.prepend(icon(t.dataset.icon, 24));
-  t.addEventListener('click', () => go(t.dataset.tab));
+/** Chỉ vẽ lại 1 thẻ khi tick → giữ nguyên vị trí cuộn của lưới. */
+function rerenderCard(id) {
+  const old = list.querySelector(`.card[data-id="${CSS.escape(id)}"]`);
+  const habit = store.getHabit(id);
+  if (!old || !habit) return renderAll();
+  const scrollLeft = old.querySelector('.grid-scroll')?.scrollLeft;
+  const fresh = renderCard(habit, store.settings);
+  old.replaceWith(fresh);
+  const sc = fresh.querySelector('.grid-scroll');
+  if (sc && scrollLeft != null) sc.scrollLeft = scrollLeft;
 }
 
-store.subscribe(() => {
+store.subscribe((change) => {
   if (store.lastError) toast('⚠️ Không lưu được dữ liệu (bộ nhớ đầy hoặc chế độ riêng tư)');
-  // Giữ vị trí cuộn trang khi tick để danh sách không nhảy.
-  const y = window.scrollY;
-  render();
-  window.scrollTo(0, y);
+  if (change.type === 'toggle') rerenderCard(change.id);
+  else renderAll();
 });
+
+list.addEventListener('click', (e) => {
+  if (e.target.closest('[data-action="add"]')) return openEditor();
+  const card = e.target.closest('.card');
+  if (!card) return;
+  if (e.target.closest('[data-action="edit"]')) return openEditor(card.dataset.id);
+  const keyEl = e.target.closest('[data-key]');
+  if (keyEl) store.toggleDay(card.dataset.id, keyEl.dataset.key);
+});
+
+document.querySelector('.view-tabs').addEventListener('click', (e) => {
+  const b = e.target.closest('[data-view]');
+  if (b && b.dataset.view !== store.settings.view) store.setSettings({ view: b.dataset.view });
+});
+document.getElementById('btn-add').addEventListener('click', () => openEditor());
+document.getElementById('btn-settings').addEventListener('click', openSettings);
 
 // Mở lại app sau nửa đêm → vẽ lại để "hôm nay" đúng ngày mới.
 document.addEventListener('visibilitychange', () => {
-  if (document.visibilityState === 'visible' && toKey(today()) !== renderedDay) {
-    selectDay(toKey(today()));
-    render();
-  }
+  if (document.visibilityState === 'visible' && toKey(today()) !== renderedDay) renderAll();
 });
 
 initEditor(toast);
-initReorder();
-initImport(toast);
-render();
+initSettings(toast);
+renderAll();
 if (store.lastError) toast('⚠️ Dữ liệu cũ bị hỏng — đã sao lưu bản gốc và khởi tạo lại');
 
-// Service worker cho chạy offline. Bỏ qua trên localhost để khi sửa code chỉ cần F5.
+// Service worker cho chạy offline. Bỏ qua trên localhost để khi sửa code
+// chỉ cần F5 là thấy thay đổi (không bị cache cũ).
 const isLocalDev = ['localhost', '127.0.0.1', '[::1]'].includes(location.hostname);
 if ('serviceWorker' in navigator && location.protocol === 'https:' && !isLocalDev) {
   navigator.serviceWorker.register('./sw.js').catch((err) => console.warn('[sw] đăng ký lỗi:', err));

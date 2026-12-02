@@ -2,15 +2,15 @@
 
 import { bestStreak, countInLastDays, currentStreak, today } from './date.js';
 import { PALETTE, store } from './store.js';
-import { icon } from './icons.js';
-import { h } from './ui.js';
+import { h } from './views.js';
 
-const EMOJIS = ['✅', '💧', '🚶', '🏃', '💪', '🧘', '📖', '🇬🇧', '💻', '🧠', '📝', '🛏️', '☀️', '❄️', '🥗', '🚭', '💰', '🎸', '🎯', '🙏'];
+const EMOJIS = ['✅', '🎸', '🧘', '📖', '💧', '🏃', '💪', '🧠', '📝', '🇬🇧', '💻', '🛏️', '🥗', '🚭', '💰', '🎯'];
 
 const dlg = document.getElementById('dlg-editor');
 const form = document.getElementById('form-editor');
 const statsEl = document.getElementById('editor-stats');
 const colorBox = document.getElementById('color-picks');
+const reorderRow = document.getElementById('editor-reorder');
 const btnDelete = document.getElementById('btn-delete');
 
 let editingId = null;
@@ -56,6 +56,7 @@ export function openEditor(id = null) {
   selectColor(habit?.color ?? PALETTE[store.habits.length % PALETTE.length]);
 
   statsEl.hidden = !habit;
+  reorderRow.hidden = !habit;
   btnDelete.hidden = !habit;
   if (habit) renderStats(habit);
 
@@ -66,7 +67,6 @@ export function openEditor(id = null) {
 }
 
 export function initEditor(onError) {
-  document.getElementById('btn-cancel').prepend(icon('close', 20));
   document.getElementById('emoji-picks').append(...EMOJIS.map((e) =>
     h('button', { type: 'button', dataset: { emoji: e }, 'aria-label': `Chọn ${e}` }, e)));
   colorBox.append(...PALETTE.map((c) => {
@@ -82,6 +82,10 @@ export function initEditor(onError) {
   colorBox.addEventListener('click', (e) => {
     const b = e.target.closest('[data-color]');
     if (b) selectColor(b.dataset.color);
+  });
+  reorderRow.addEventListener('click', (e) => {
+    const b = e.target.closest('[data-move]');
+    if (b && editingId) store.moveHabit(editingId, Number(b.dataset.move));
   });
   document.getElementById('btn-cancel').addEventListener('click', () => dlg.close());
   // Bấm ra vùng tối bên ngoài để đóng.
