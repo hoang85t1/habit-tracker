@@ -18,7 +18,7 @@ function row({ iconName, color, label, right = null, onclick = null, danger = fa
     : h('div', { className: 'row' }, ...content);
 }
 
-export function renderSettings(root, { toast, onReorder }) {
+export function renderSettings(root, { toast, onReorder, onSurvey }) {
   const weekSelect = h('select', {
     className: 'row-select',
     'aria-label': 'Tuần bắt đầu từ',
@@ -36,6 +36,10 @@ export function renderSettings(root, { toast, onReorder }) {
       row({ iconName: 'calendar', color: '#5e5ce6', label: 'Tuần bắt đầu từ', right: weekSelect }),
       row({ iconName: 'menu', color: '#ff9f0a', label: `Sắp xếp thói quen (${n})`, onclick: onReorder }),
     ),
+    h('div', { className: 'group-label' }, 'Sức khoẻ'),
+    h('div', { className: 'group' },
+      row({ iconName: 'heartPulse', color: '#ff375f', label: store.settings.profile ? 'Làm lại khảo sát sức khoẻ' : 'Khảo sát sức khoẻ & gợi ý thói quen', onclick: onSurvey }),
+    ),
     h('div', { className: 'group-label' }, 'Dữ liệu'),
     h('div', { className: 'group' },
       row({ iconName: 'download', color: '#0a84ff', label: 'Xuất file backup', onclick: () => exportBackup(toast).catch((err) => toast(`Xuất thất bại: ${err.message}`)) }),
@@ -52,7 +56,7 @@ export function renderSettings(root, { toast, onReorder }) {
         },
       }),
     ),
-    h('p', { className: 'group-note center' }, 'Habit Tracker · v2'),
+    h('p', { className: 'group-note center' }, 'Habit Tracker · v3'),
   );
 }
 
