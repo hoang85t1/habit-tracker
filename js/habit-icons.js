@@ -1,0 +1,35 @@
+// Bộ icon cho thói quen (SVG nét, viewBox 24). Chỉ là dữ liệu — không đụng DOM,
+// nên store.js có thể import để kiểm tra key hợp lệ.
+
+export const HABIT_ICONS = {
+  drop: { label: 'Nước', svg: '<path d="M12 2.8c3.3 4.1 6.2 7.6 6.2 11.2a6.2 6.2 0 0 1-12.4 0c0-3.6 2.9-7.1 6.2-11.2z"/><path d="M8.9 14.6a3.2 3.2 0 0 0 3.1 3"/>' },
+  footprints: { label: 'Đi bộ', svg: '<path d="M4 16v-2.4C4 11.5 3 10.5 3 8c0-2.7 1.5-6 4.5-6C9.4 2 10 3.8 10 5.5c0 3.1-2 5.7-2 8.7V16a2 2 0 1 1-4 0Z"/><path d="M20 20v-2.4c0-2.1 1-3.1 1-5.6 0-2.7-1.5-6-4.5-6C14.6 6 14 7.8 14 9.5c0 3.1 2 5.7 2 8.7V20a2 2 0 1 0 4 0Z"/><path d="M16 17h4M4 13h4"/>' },
+  run: { label: 'Chạy bộ', svg: '<circle cx="14.5" cy="4" r="2"/><path d="M6 21l3.5-4.5 3 1.5 1-5M7.5 10.5l3-3 4 1.2 2 3.3h3M13.5 13l3 3-1.5 5"/>' },
+  dumbbell: { label: 'Tập gym', svg: '<path d="M6.5 6.5v11M17.5 6.5v11M3.5 9v6M20.5 9v6M6.5 12h11"/>' },
+  stretch: { label: 'Giãn cơ', svg: '<circle cx="12" cy="4.5" r="2"/><path d="M3.5 9.5 12 11l8.5-1.5M12 11v4.5L8 21M12 15.5l4 5.5"/>' },
+  lotus: { label: 'Thiền', svg: '<circle cx="12" cy="5" r="2"/><path d="M12 8.5v4.5M4.5 20c2.2-3.2 4.7-5 7.5-5s5.3 1.8 7.5 5M7.5 11.5l4.5 1.5 4.5-1.5"/>' },
+  snowflake: { label: 'Nước lạnh', svg: '<path d="M12 2.5v19M3.8 7.2l16.4 9.6M3.8 16.8l16.4-9.6"/><path d="m9.2 4.2 2.8 2 2.8-2M9.2 19.8l2.8-2 2.8 2M4.6 11.1l2.9.9-1.1 2.9M19.4 12.9l-2.9-.9 1.1-2.9"/>' },
+  sun: { label: 'Mặt trời', svg: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2.2M12 19.8V22M4.9 4.9l1.6 1.6M17.5 17.5l1.6 1.6M2 12h2.2M19.8 12H22M4.9 19.1l1.6-1.6M17.5 6.5l1.6-1.6"/>' },
+  sunrise: { label: 'Thức dậy', svg: '<path d="M12 2v6M8.8 4.8 12 2l3.2 2.8M4.9 10.9l1.4 1.4M17.7 12.3l1.4-1.4M2 18h2M20 18h2M7 18a5 5 0 0 1 10 0M2 22h20"/>' },
+  alarm: { label: 'Báo thức', svg: '<circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2.5M5 3 2 6M22 6l-3-3"/>' },
+  moon: { label: 'Ngủ', svg: '<path d="M20.5 14.2A8.5 8.5 0 1 1 9.8 3.5a6.8 6.8 0 0 0 10.7 10.7z"/>' },
+  bed: { label: 'Nghỉ ngơi', svg: '<path d="M2 4v16M2 8h17a3 3 0 0 1 3 3v9M2 17h20M6 8v9"/>' },
+  phoneOff: { label: 'Bỏ điện thoại', svg: '<rect x="6" y="2" width="12" height="20" rx="2.5"/><path d="M11 18h2M3 3l18 18"/>' },
+  book: { label: 'Đọc sách', svg: '<path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20"/>' },
+  pen: { label: 'Viết', svg: '<path d="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/>' },
+  globe: { label: 'Ngoại ngữ', svg: '<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/>' },
+  code: { label: 'Lập trình', svg: '<path d="m8 8-5 4 5 4M16 8l5 4-5 4M14 4l-4 16"/>' },
+  leaf: { label: 'Ăn rau', svg: '<path d="M11 20A7 7 0 0 1 4 13C4 7 9 3 20 3c0 11-4 17-9 17z"/><path d="M4 21c4-6 8-9 12-11"/>' },
+  apple: { label: 'Trái cây', svg: '<path d="M12 6.5C11 4.8 9.2 4 7.5 4.3 4.6 4.8 3.5 7.5 3.5 10.3c0 5 3.2 10.7 6 10.7 1.2 0 1.6-.6 2.5-.6s1.3.6 2.5.6c2.8 0 6-5.7 6-10.7 0-2.8-1.1-5.5-4-6-1.7-.3-3.5.5-4.5 2.2z"/><path d="M12 6.5c0-2 1-3.5 3-4.5"/>' },
+  coffee: { label: 'Cà phê', svg: '<path d="M17 8h1a3 3 0 0 1 0 6h-1M3 8h14v6a5 5 0 0 1-5 5H8a5 5 0 0 1-5-5z"/><path d="M7 2.5v2M11 2.5v2M15 2.5v2"/>' },
+  pill: { label: 'Thuốc/vitamin', svg: '<path d="M10.5 20.5a4.95 4.95 0 0 1-7-7l7-7a4.95 4.95 0 0 1 7 7z"/><path d="m8.5 8.5 7 7"/>' },
+  heart: { label: 'Sức khoẻ', svg: '<path d="M19.5 12.6 12 20l-7.5-7.4A4.6 4.6 0 0 1 12 6.3a4.6 4.6 0 0 1 7.5 6.3z"/>' },
+  smile: { label: 'Rửa mặt', svg: '<circle cx="12" cy="12" r="9"/><path d="M8.5 14.5a4 4 0 0 0 7 0M9 9.5h.01M15 9.5h.01"/>' },
+  sparkle: { label: 'Chăm sóc', svg: '<path d="M12 3l1.8 4.7 4.7 1.8-4.7 1.8L12 16l-1.8-4.7-4.7-1.8 4.7-1.8z"/><path d="m19 15 .8 2.2 2.2.8-2.2.8L19 21l-.8-2.2-2.2-.8 2.2-.8z"/>' },
+  music: { label: 'Âm nhạc', svg: '<path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/>' },
+  coin: { label: 'Tiết kiệm', svg: '<circle cx="12" cy="12" r="9"/><path d="M14.6 9.2A2.6 2 0 0 0 12 7.6c-1.5 0-2.6.9-2.6 2s1 1.7 2.6 2 2.6 1 2.6 2.1-1.1 2-2.6 2a2.6 2.3 0 0 1-2.6-1.5M12 6v1.6M12 16.4V18"/>' },
+  target: { label: 'Mục tiêu', svg: '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/>' },
+  flame: { label: 'Năng lượng', svg: '<path d="M12 22a7 7 0 0 0 7-7c0-3.5-2.5-6-4-8-.5 2-1.5 3-3 3 1-3-.5-6-3-8 0 4-4 6.5-4 11a7 7 0 0 0 7 9z"/>' },
+};
+
+export const HABIT_ICON_KEYS = Object.keys(HABIT_ICONS);
