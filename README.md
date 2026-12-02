@@ -34,17 +34,22 @@ App theo dõi thói quen dạng lưới, viết bằng HTML/CSS/JS thuần (ES m
 ## Cấu trúc
 
 ```
-index.html            khung trang + 2 hộp thoại (sửa thói quen, cài đặt)
-css/styles.css        giao diện dark, lưới năm, bottom-sheet
-js/app.js             khởi động, gắn sự kiện, đăng ký service worker
-js/store.js           state + lưu localStorage + import/export (có sanitize dữ liệu)
-js/date.js            tiện ích ngày (giờ địa phương), tính chuỗi (streak)
-js/views.js           dựng thẻ thói quen: lưới Năm / hàng Tuần
-js/editor.js          thêm / sửa / xoá / sắp xếp + thống kê
-js/settings.js        tuần bắt đầu, backup, xoá dữ liệu
-sw.js                 service worker (offline)
-manifest.webmanifest  thông tin để "cài" như app
-server.py, start.bat  chạy local trên Windows
+index.html              khung trang: vùng nội dung, thanh tab dưới, 2 bottom-sheet
+css/styles.css          giao diện dark kiểu iOS
+js/app.js               khởi động, điều hướng 3 tab, đăng ký service worker
+js/store.js             state + lưu localStorage + import/export (sanitize dữ liệu)
+js/date.js              tiện ích ngày (giờ địa phương), tính chuỗi (streak)
+js/ui.js                helper dựng DOM + vòng tiến độ
+js/icons.js             bộ icon SVG
+js/habits-view.js       tab Các thói quen: dải ngày + thẻ màu
+js/stats-view.js        tab Thống kê: tỉ lệ, chuỗi, giờ hoàn thành, lịch tháng/tuần/năm, hiệu suất
+js/settings-view.js     tab Cài đặt: tuần bắt đầu, backup, xoá dữ liệu
+js/reorder.js           sheet sắp xếp lại thói quen
+js/editor.js            sheet thêm / sửa / xoá thói quen
+sw.js                   service worker (offline)
+manifest.webmanifest    thông tin để "cài" như app
+tools/make_icons.py     tạo icon (GitHub Actions chạy khi deploy)
+server.py, start.bat    chạy local trên Windows
 ```
 
 ## Lộ trình
