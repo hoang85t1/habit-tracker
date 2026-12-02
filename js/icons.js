@@ -1,6 +1,8 @@
 // Bộ icon SVG nội bộ (chuỗi hằng do mình viết → an toàn khi parse).
 // Nét vẽ dùng currentColor nên đổi màu bằng CSS `color`.
 
+import { HABIT_ICONS } from './habit-icons.js';
+
 const STROKE = {
   menu: '<path d="M8 6h13M8 12h13M8 18h13M3.5 6h.01M3.5 12h.01M3.5 18h.01"/>',
   plus: '<path d="M12 5v14M5 12h14"/>',
@@ -18,6 +20,9 @@ const STROKE = {
   calendar: '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>',
   info: '<circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/>',
   hash: '<path d="M5 9h14M5 15h14M10 4 8 20M16 4l-2 16"/>',
+  back: '<path d="M15 18l-6-6 6-6"/>',
+  heartPulse: '<path d="M19.5 12.6 12 20l-7.5-7.4A4.6 4.6 0 0 1 12 6.3a4.6 4.6 0 0 1 7.5 6.3z"/><path d="M3.5 12h4l1.5-2.5 2.5 5 1.5-2.5h7.5"/>',
+  sparkle: '<path d="M12 3l1.8 4.7 4.7 1.8-4.7 1.8L12 16l-1.8-4.7-4.7-1.8 4.7-1.8z"/>',
 };
 
 const FILL = {
@@ -27,6 +32,29 @@ const FILL = {
 };
 
 const tpl = document.createElement('template');
+
+/**
+ * Biểu tượng của 1 thói quen: icon SVG nếu có, nếu không thì emoji (dữ liệu cũ).
+ * Trả về <span class="glyph"> để CSS định cỡ thống nhất.
+ */
+export function glyph(habit, size = 22) {
+  const span = document.createElement('span');
+  span.className = 'glyph';
+  span.setAttribute('aria-hidden', 'true');
+  const def = habit.icon && HABIT_ICONS[habit.icon];
+  if (def) span.append(svgFrom(def.svg, size, 2));
+  else span.textContent = habit.emoji;
+  return span;
+}
+
+export function habitIconSvg(key, size = 22) {
+  return svgFrom(HABIT_ICONS[key].svg, size, 2);
+}
+
+function svgFrom(body, size, stroke) {
+  tpl.innerHTML = `<svg class="icon" viewBox="0 0 24 24" width="${size}" height="${size}" fill="none" stroke="currentColor" stroke-width="${stroke}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${body}</svg>`;
+  return tpl.content.firstElementChild.cloneNode(true);
+}
 
 export function icon(name, size = 22) {
   const isFill = name in FILL;
