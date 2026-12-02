@@ -69,5 +69,19 @@ export function countInLastDays(doneSet, days, ref = today()) {
 }
 
 const WEEKDAYS = ['CN', 'T2', 'T3', 'T4', 'T5', 'T6', 'T7'];
+const WEEKDAYS_FULL = ['CN', 'Thứ 2', 'Thứ 3', 'Thứ 4', 'Thứ 5', 'Thứ 6', 'Thứ 7'];
 export const weekdayLabel = (d) => WEEKDAYS[d.getDay()];
+export const weekdayFull = (d) => WEEKDAYS_FULL[d.getDay()];
 export const formatDate = (d) => `${weekdayLabel(d)}, ${pad(d.getDate())}/${pad(d.getMonth() + 1)}/${d.getFullYear()}`;
+export const shortDate = (d) => `${d.getDate()} thg ${d.getMonth() + 1}`;
+export const monthTitle = (d) => `tháng ${d.getMonth() + 1} năm ${d.getFullYear()}`;
+
+/** Số ngày giữa 2 mốc (b - a), bỏ qua giờ. */
+export function daysBetween(a, b) {
+  return Math.round((new Date(b.getFullYear(), b.getMonth(), b.getDate()) - new Date(a.getFullYear(), a.getMonth(), a.getDate())) / 86400000);
+}
+
+/** Nhãn thứ cho 7 cột/hàng theo ngày bắt đầu tuần. */
+export function weekdayHeaders(weekStart = 1) {
+  return Array.from({ length: 7 }, (_, i) => WEEKDAYS[(weekStart + i) % 7]);
+}
