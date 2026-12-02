@@ -21,7 +21,7 @@ export function h(tag, props = {}, ...children) {
 }
 
 /** Vòng tiến độ SVG (0..1) với chữ ở giữa. */
-export function ring(ratio, label, { size = 36, stroke = 3 } = {}) {
+export function ring(ratio, label, { size = 36, stroke = 3, cls = '', from = 0 } = {}) {
   const NS = 'http://www.w3.org/2000/svg';
   const r = (size - stroke) / 2;
   const c = 2 * Math.PI * r;
@@ -45,8 +45,49 @@ export function ring(ratio, label, { size = 36, stroke = 3 } = {}) {
     }
     return el;
   };
-  svg.append(mk('ring-track'), mk('ring-fill', Math.max(0, Math.min(1, ratio)) * c));
-  return h('span', { className: 'ring' }, svg, h('span', { className: 'ring-label' }, label));
+  const fill = mk('ring-fill', Math.max(0, Math.min(1, ratio)) * c);
+  // Animation CSS chạy từ --from (giá trị cũ) tới giá trị mới → vòng "chạy" mượt khi tick.
+  fill.style.setProperty('--from', `${Math.max(0, Math.min(1, from)) * c}`);
+  fill.style.setProperty('--circ', `${c}`);
+  svg.append(mk('ring-track'), fill);
+  return h('span', { className: `ring ${cls}`.trim() }, svg, h('span', { className: 'ring-label' }, label));
+}
+
+/** Đóng bottom-sheet có animation trượt xuống (dialog.close() thường thì biến mất cái rụp). */
+export function closeSheet(dlg) {
+  if (!dlg.open || dlg.classList.contains('closing')) return;
+  dlg.classList.add('closing');
+  const done = () => {
+    dlg.classList.remove('closing');
+    dlg.close();
+  };
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return done();
+  dlg.addEventListener('animationend', done, { once: true });
+  setTimeout(() => dlg.open && dlg.classList.contains('closing') && done(), 400); // dự phòng
+}
+
+/** Rung nhẹ khi tick (Android; iOS Safari bỏ qua). */
+export function haptic(ms = 10) {
+  try { navigator.vibrate?.(ms); } catch { /* bỏ qua */ }
+}
+
+/** Đếm số từ 0 lên giá trị đích cho các phần tử [data-count]. */
+export function countUp(root) {
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  for (const el of root.querySelectorAll('[data-count]')) {
+    const target = Number(el.dataset.count);
+    const suffix = el.dataset.suffix ?? '';
+    if (!Number.isFinite(target) || target === 0) continue;
+    const t0 = performance.now();
+    const dur = 700;
+    const step = (now) => {
+      const p = Math.min(1, (now - t0) / dur);
+      const eased = 1 - (1 - p) ** 3;
+      el.textContent = `${Math.round(target * eased)}${suffix}`;
+      if (p < 1) requestAnimationFrame(step);
+    };
+    requestAnimationFrame(step);
+  }
 }
 
 const pct = (n) => `${Math.round(n)}%`;
